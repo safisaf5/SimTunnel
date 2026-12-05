@@ -1,0 +1,19 @@
+[Unit]
+Description=SimTunnel Wi-Fi fallback (point d'accès + portail captif)
+After=NetworkManager.service network.target
+Wants=NetworkManager.service
+# Ne se lance pas si une connexion filaire est déjà là (optionnel).
+
+[Service]
+Type=simple
+# __HERE__ est remplacé par install-wifi-fallback.sh
+ExecStart=/usr/bin/env bash __HERE__/wifi-fallback.sh
+Restart=on-failure
+RestartSec=10
+# Variables ajustables :
+# Environment=AP_SSID=SimTunnel-Setup
+# Environment=AP_PASS=simtunnelsetup
+# Environment=GRACE=45
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Config & secrets générés
+config.yaml
+config.local.yaml
+*.token
+*.key
+*.pem
+secrets/
+
+# Données runtime
+*.log
+logs/
+data/
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Éditeurs
+.idea/
+.vscode/
+*.swp

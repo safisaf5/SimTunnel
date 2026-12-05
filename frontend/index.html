@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimTunnel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Sim<span>Tunnel</span></h1>
+  <div class="status-pills" id="statusPills">
+    <span class="pill" id="pillConn">connexion…</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav id="nav">
+    <button data-tab="modem" class="active">Modem</button>
+    <button data-tab="profils">Profils</button>
+    <button data-tab="sms">SMS</button>
+    <button data-tab="ussd">USSD</button>
+    <button data-tab="appels">Appels</button>
+    <button data-tab="sims">SIM distantes</button>
+    <button data-tab="tunnel">Tunnel</button>
+    <button data-tab="at">Console AT</button>
+    <button data-tab="logs">Logs</button>
+  </nav>
+
+  <main>
+    <!-- MODEM -->
+    <section id="tab-modem" class="active">
+      <h2>État du modem</h2>
+      <p class="hint">Lecture seule, via ModemManager. Ne touche pas aux lignes SIM.</p>
+      <div class="card"><div class="grid" id="modemGrid"><em>chargement…</em></div></div>
+      <button class="btn secondary" onclick="App.loadModem()">Rafraîchir</button>
+    </section>
+
+    <!-- PROFILS -->
+    <section id="tab-profils">
+      <h2>Profil de modem &amp; adaptateur SIM</h2>
+      <p class="hint">Oriente le tunnel (horloge SIM, alimentation, capacités). Extensible côté serveur.</p>
+      <div class="card">
+        <label>Modem</label>
+        <select id="selProfile"></select>
+        <div id="profileInfo" class="hint" style="margin-top:8px"></div>
+        <label>Adaptateur SIM physique</label>
+        <select id="selAdapter"></select>
+        <div id="adapterInfo" class="hint" style="margin-top:8px"></div>
+        <button class="btn" onclick="App.saveProfile()">Enregistrer</button>
+      </div>
+    </section>
+
+    <!-- SMS -->
+    <section id="tab-sms">
+      <h2>SMS</h2>
+      <div class="card">
+        <div class="row">
+          <div><label>Numéro</label><input id="smsNumber" placeholder="+41…"></div>
+        </div>
+        <label>Message</label>
+        <textarea id="smsText" placeholder="Votre message"></textarea>
+        <button class="btn" onclick="App.sendSMS()">Envoyer</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px">
+          <strong>Boîte de réception</strong>
+          <button class="btn secondary" style="margin:0" onclick="App.loadSMS()">Rafraîchir</button>
+        </div>
+        <table style="margin-top:10px"><tbody id="smsList"></tbody></table>
+      </div>
+    </section>
+
+    <!-- USSD -->
+    <section id="tab-ussd">
+      <h2>USSD</h2>
+      <p class="hint">Ex. <span class="mono">*100#</span> pour le solde. Une session reste ouverte jusqu'à annulation.</p>
+      <div class="card">
+        <div class="row">
+          <div><label>Code / réponse</label><input id="ussdInput" placeholder="*100#  ou  1"></div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="App.ussd('initiate')">Lancer</button>
+          <button class="btn secondary" onclick="App.ussd('respond')">Répondre</button>
+          <button class="btn danger" onclick="App.ussd('cancel')">Annuler</button>
+        </div>
+        <pre class="console" id="ussdOut" style="margin-top:12px">—</pre>
+      </div>
+    </section>
+
+    <!-- APPELS -->
+    <section id="tab-appels">
+      <h2>Appels</h2>
+      <p class="hint">Contrôle d'appel (composer, raccrocher, décrocher). L'audio n'est pas routé par défaut — voir la doc.</p>
+      <div class="card">
+        <div class="row">
+          <div><label>Numéro</label><input id="callNumber" placeholder="+41…"></div>
+          <button class="btn" onclick="App.dial()">Appeler</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px">
+          <strong>Appels en cours</strong>
+          <button class="btn secondary" style="margin:0" onclick="App.loadCalls()">Rafraîchir</button>
+        </div>
+        <table style="margin-top:10px"><tbody id="callList"></tbody></table>
+      </div>
+    </section>
+
+    <!-- SIMS -->
+    <section id="tab-sims">
+      <h2>SIM distantes</h2>
+      <p class="hint">Vraies SIM partagées depuis le Mac (lecteur PC/SC). Hôte = nom Tailscale du Mac.</p>
+      <div class="card">
+        <div class="row">
+          <div><label>Nom</label><input id="simName" placeholder="Salt perso"></div>
+          <div><label>Hôte</label><input id="simHost" placeholder="macbook.tail-xxxx.ts.net"></div>
+          <div><label>Port</label><input id="simPort" value="7000"></div>
+        </div>
+        <div class="row">
+          <div><label>ICCID (option)</label><input id="simIccid"></div>
+          <div><label>Note (option)</label><input id="simNote"></div>
+        </div>
+        <button class="btn" onclick="App.addSim()">Ajouter</button>
+      </div>
+      <div class="card">
+        <table><tbody id="simList"></tbody></table>
+      </div>
+    </section>
+
+    <!-- TUNNEL -->
+    <section id="tab-tunnel">
+      <h2>Tunnel SIM</h2>
+      <p class="hint">Démarre/arrête le data plane (probe MobileAtlas) avec le profil et la SIM choisis.</p>
+      <div class="card">
+        <div class="grid" id="tunnelGrid"></div>
+        <label>SIM à utiliser</label>
+        <select id="tunnelSim"></select>
+        <div class="row">
+          <button class="btn ok" id="btnTunStart" onclick="App.tunnel('start')">Démarrer</button>
+          <button class="btn danger" id="btnTunStop" onclick="App.tunnel('stop')">Arrêter</button>
+          <button class="btn secondary" onclick="App.loadTunnel()">Rafraîchir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSOLE AT -->
+    <section id="tab-at">
+      <h2>Console AT</h2>
+      <p class="hint" id="atHint">Lecture seule par défaut.</p>
+      <div class="card">
+        <div class="row">
+          <div style="flex:2"><label>Commande</label><input id="atCmd" class="mono" placeholder="AT+CSQ" value="ATI"></div>
+          <div><label>Port</label><select id="atPort"></select></div>
+        </div>
+        <button class="btn" onclick="App.runAT()">Envoyer</button>
+        <div class="row" style="margin-top:8px">
+          <button class="btn secondary" onclick="App.quickAT('AT')">AT</button>
+          <button class="btn secondary" onclick="App.quickAT('AT+CPIN?')">CPIN?</button>
+          <button class="btn secondary" onclick="App.quickAT('AT+CSQ')">CSQ</button>
+          <button class="btn secondary" onclick="App.quickAT('AT+COPS?')">COPS?</button>
+          <button class="btn secondary" onclick="App.quickAT('AT+CEREG?')">CEREG?</button>
+        </div>
+        <pre class="console" id="atOut" style="margin-top:12px">—</pre>
+      </div>
+    </section>
+
+    <!-- LOGS -->
+    <section id="tab-logs">
+      <h2>Logs en direct</h2>
+      <p class="hint">Flux du tunnel et des évènements (SSE). Fonctionne via Tailscale.</p>
+      <div class="card"><pre class="console" id="logOut"></pre></div>
+      <button class="btn secondary" onclick="document.getElementById('logOut').textContent=''">Effacer</button>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

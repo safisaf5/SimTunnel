@@ -1,0 +1,13 @@
+# === SimTunnel : à ajouter à la fin de config.txt sur la partition de boot ===
+# (Raspberry Pi OS Bookworm : /boot/firmware/config.txt ; versions antérieures :
+#  /boot/config.txt)
+#
+# Active l'UART2 (PL011) sur GPIO0/GPIO1 = broches physiques 27 (TX) / 28 (RX).
+# Crée /dev/ttyAMA2, utilisé par le tunnel SIM MobileAtlas pour la ligne I/O.
+# Pi 4 uniquement (BCM2711).
+
+enable_uart=1
+dtoverlay=uart2
+
+# Ne PAS activer de console série de login sur cet UART (elle reste sur le port
+# par défaut). Vérifier que cmdline.txt ne contient pas « console=ttyAMA2 ».

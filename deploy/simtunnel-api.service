@@ -1,0 +1,20 @@
+[Unit]
+Description=SimTunnel API + dashboard (control plane)
+After=network-online.target ModemManager.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# __BACKEND_DIR__ et __VENV__ sont remplacés par deploy/install.sh
+WorkingDirectory=__BACKEND_DIR__
+EnvironmentFile=-__CONFIG_ENV__
+ExecStart=__VENV__/bin/uvicorn simtunnel.main:app --host ${SIMTUNNEL_HOST} --port ${SIMTUNNEL_PORT}
+Restart=on-failure
+RestartSec=3
+# Le contrôle AT/tunnel et ModemManager peuvent exiger des droits ; ajuster User
+# selon l'installation (par défaut l'utilisateur qui lance install.sh).
+User=__USER__
+Group=__USER__
+
+[Install]
+WantedBy=multi-user.target
