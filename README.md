@@ -1,5 +1,7 @@
 # SimTunnel
 
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+
 SIM card remoting platform (SIM tunneling) for the Raspberry Pi, built on top of
 [MobileAtlas](https://github.com/sbaresearch/mobile-atlas) and extended with:
 
