@@ -1,76 +1,76 @@
-# Référence d'API
+# API reference
 
-## Authentification (API du Pi)
+## Authentication (Pi API)
 
-- **Via Tailscale / loopback** : aucun en-tête requis.
-- **Sinon** : `Authorization: Bearer <token>`.
-  - Jeton sur le Pi : `cat ~/.local/share/simtunnel/api.token`.
-  - Ou, depuis un client de confiance : `GET /api/token`.
+- **Via Tailscale / loopback**: no header required.
+- **Otherwise**: `Authorization: Bearer <token>`.
+  - Token on the Pi: `cat ~/.local/share/simtunnel/api.token`.
+  - Or, from a trusted client: `GET /api/token`.
 
-Base : `http://<pi>:8080`. Corps et réponses en JSON.
+Base: `http://<pi>:8080`. Bodies and responses in JSON.
 
-## API du Pi (control plane)
+## Pi API (control plane)
 
-| Méthode | Chemin | Description |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/api/health` | état du service (public) |
-| GET | `/api/token` | révèle le jeton (clients de confiance seulement) |
-| GET | `/api/profiles` | modems + adaptateurs + sélection courante |
+| GET | `/api/health` | service status (public) |
+| GET | `/api/token` | reveals the token (trusted clients only) |
+| GET | `/api/profiles` | modems + adapters + current selection |
 | POST | `/api/profiles/select` | `{profile?, adapter?}` |
-| GET | `/api/modem` | état du modem (ModemManager) |
-| GET | `/api/modem/ports` | ports série AT |
-| POST | `/api/modem/at` | `{command, port?}` — lecture seule par défaut |
-| GET | `/api/sms` | liste des SMS |
-| POST | `/api/sms` | `{number, text}` — envoyer |
-| DELETE | `/api/sms/{id}` | supprimer |
-| POST | `/api/ussd/initiate` | `{code}` p. ex. `*100#` |
+| GET | `/api/modem` | modem status (ModemManager) |
+| GET | `/api/modem/ports` | AT serial ports |
+| POST | `/api/modem/at` | `{command, port?}` — read-only by default |
+| GET | `/api/sms` | list SMS |
+| POST | `/api/sms` | `{number, text}` — send |
+| DELETE | `/api/sms/{id}` | delete |
+| POST | `/api/ussd/initiate` | `{code}` e.g. `*100#` |
 | POST | `/api/ussd/respond` | `{reply}` |
-| GET | `/api/ussd/status` | état de session |
-| POST | `/api/ussd/cancel` | annuler |
-| GET | `/api/calls` | appels en cours |
-| POST | `/api/calls` | `{number}` — composer |
-| POST | `/api/calls/{id}/hangup` | raccrocher |
-| POST | `/api/calls/{id}/answer` | décrocher |
-| GET | `/api/sims` | SIM distantes enregistrées |
+| GET | `/api/ussd/status` | session status |
+| POST | `/api/ussd/cancel` | cancel |
+| GET | `/api/calls` | ongoing calls |
+| POST | `/api/calls` | `{number}` — dial |
+| POST | `/api/calls/{id}/hangup` | hang up |
+| POST | `/api/calls/{id}/answer` | answer |
+| GET | `/api/sims` | registered remote SIMs |
 | POST | `/api/sims` | `{name, host, port, iccid?, note?}` |
-| PATCH | `/api/sims/{id}` | modifier |
-| DELETE | `/api/sims/{id}` | supprimer |
-| POST | `/api/sims/{id}/check` | test d'accessibilité TCP |
-| GET | `/api/tunnel` | état du tunnel |
+| PATCH | `/api/sims/{id}` | edit |
+| DELETE | `/api/sims/{id}` | delete |
+| POST | `/api/sims/{id}/check` | TCP reachability test |
+| GET | `/api/tunnel` | tunnel status |
 | POST | `/api/tunnel/start` | `{command?, sim_id?}` |
-| POST | `/api/tunnel/stop` | arrêter |
-| GET | `/api/logs/stream` | flux SSE des logs |
+| POST | `/api/tunnel/stop` | stop |
+| GET | `/api/logs/stream` | SSE log stream |
 
-### Exemples
+### Examples
 
 ```bash
-# Via Tailscale (sans jeton)
+# Via Tailscale (no token)
 curl http://simtunnel:8080/api/modem
 
-# Hors Tailscale
+# Outside Tailscale
 TOKEN=$(ssh pi@simtunnel 'cat ~/.local/share/simtunnel/api.token')
 curl -H "Authorization: Bearer $TOKEN" http://192.168.0.50:8080/api/modem
 
-# Envoyer un SMS
+# Send an SMS
 curl -X POST http://simtunnel:8080/api/sms \
   -H 'Content-Type: application/json' \
-  -d '{"number":"+41790000000","text":"Bonjour"}'
+  -d '{"number":"+41790000000","text":"Hello"}'
 
-# USSD solde
+# USSD balance
 curl -X POST http://simtunnel:8080/api/ussd/initiate \
   -H 'Content-Type: application/json' -d '{"code":"*130#"}'
 ```
 
-## API de l'app provider (Mac)
+## Provider app API (Mac)
 
-Base : `http://127.0.0.1:8765` (local). Pas de jeton (écoute locale).
+Base: `http://127.0.0.1:8765` (local). No token (local listener).
 
-| Méthode | Chemin | Description |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/api/health` | état |
-| GET | `/api/readers` | lecteurs PC/SC |
-| GET | `/api/card?reader=` | ATR + ICCID de la carte |
-| GET | `/api/share` | état du partage |
+| GET | `/api/health` | status |
+| GET | `/api/readers` | PC/SC readers |
+| GET | `/api/card?reader=` | card ATR + ICCID |
+| GET | `/api/share` | sharing status |
 | POST | `/api/share/start` | `{reader, port, command?}` |
-| POST | `/api/share/stop` | arrêter |
-| GET | `/api/logs/stream` | flux SSE |
+| POST | `/api/share/stop` | stop |
+| GET | `/api/logs/stream` | SSE stream |

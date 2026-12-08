@@ -1,16 +1,16 @@
 # SIM provider (Mac)
 
-Partage une **vraie carte SIM** insérée dans un lecteur PC/SC du Mac, pour que le
-modem distant (sur le Pi) l'utilise à travers le tunnel.
+Shares a **real SIM card** inserted in a PC/SC reader on the Mac, so that the
+remote modem (on the Pi) can use it through the tunnel.
 
 ```
-[ vraie SIM ] → [ lecteur USB PC/SC ] → [ Mac : sim provider ] → Tailscale → [ Pi : tunnel → modem ]
+[ real SIM ] → [ USB PC/SC reader ] → [ Mac: sim provider ] → Tailscale → [ Pi: tunnel → modem ]
 ```
 
-## Matériel
+## Hardware
 
-- Un lecteur de carte à puce USB **PC/SC (CCID)**. Pour une SIM standard, un
-  lecteur de carte SIM/smartcard au bon format (ou un adaptateur SIM→ID-1).
+- A USB **PC/SC (CCID)** smart-card reader. For a standard SIM, a SIM/smartcard
+  reader in the right form factor (or a SIM→ID-1 adapter).
 
 ## Installation
 
@@ -20,43 +20,43 @@ source ~/simprovider-venv/bin/activate
 pip install pyscard
 ```
 
-Sur macOS, le démon PC/SC (`pcscd`) est intégré : aucun service à installer.
+On macOS, the PC/SC daemon (`pcscd`) is built in: no service to install.
 
-## Vérifier le lecteur et la SIM
+## Check the reader and the SIM
 
 ```bash
 python3 list_readers.py
 ```
 
-Tu dois voir ton lecteur et l'**ATR** de la carte. Pas d'ATR = carte mal
-insérée ou lecteur non compatible.
+You should see your reader and the card's **ATR**. No ATR = card not seated
+properly or incompatible reader.
 
-## Démarrer le partage
+## Start sharing
 
-Le partage lui-même est assuré par le **SIM provider de MobileAtlas**
-(`mobileatlas/simprovider`). Récupère MobileAtlas et lance le provider :
+Sharing itself is handled by the **MobileAtlas SIM provider**
+(`mobileatlas/simprovider`). Get MobileAtlas and launch the provider:
 
 ```bash
 git clone https://github.com/sbaresearch/mobile-atlas.git ~/mobile-atlas
 cd ~/mobile-atlas
-# suivre mobileatlas/simprovider/README.md pour la commande exacte ;
-# le provider écoute un port TCP (par défaut 7000 dans SimTunnel).
+# follow mobileatlas/simprovider/README.md for the exact command;
+# the provider listens on a TCP port (7000 by default in SimTunnel).
 ```
 
-## Exposer via Tailscale (recommandé)
+## Expose via Tailscale (recommended)
 
-1. Tailscale installé et connecté sur le Mac **et** sur le Pi (même tailnet).
-2. Noter le nom Tailscale du Mac (`tailscale status`), ex. `macbook.tailxxxx.ts.net`.
-3. Dans le dashboard SimTunnel → **SIM distantes**, ajouter :
-   - Hôte : le nom Tailscale du Mac
-   - Port : celui du provider (7000 par défaut)
-4. Bouton **Tester** : vérifie que le Pi joint le provider.
+1. Tailscale installed and connected on the Mac **and** the Pi (same tailnet).
+2. Note the Mac's Tailscale name (`tailscale status`), e.g. `macbook.tailxxxx.ts.net`.
+3. In the SimTunnel dashboard → **Remote SIMs**, add:
+   - Host: the Mac's Tailscale name
+   - Port: the provider's (7000 by default)
+4. **Test** button: verifies the Pi reaches the provider.
 
-Comme le trafic passe par Tailscale, il est chiffré de bout en bout ; inutile
-d'ouvrir un port sur Internet.
+Since the traffic goes through Tailscale, it is encrypted end to end; no need to
+open a port on the Internet.
 
-## Sécurité
+## Security
 
-- N'expose le provider **que** sur l'interface Tailscale, jamais en clair sur
-  Internet. Une SIM partagée = accès à ta ligne et à ton numéro.
-- N'utilise que des SIM dont tu as le droit d'usage.
+- Expose the provider **only** on the Tailscale interface, never in cleartext on
+  the Internet. A shared SIM = access to your line and your number.
+- Only use SIMs you are allowed to use.

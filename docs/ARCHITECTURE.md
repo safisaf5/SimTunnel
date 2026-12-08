@@ -1,72 +1,74 @@
-# Architecture SimTunnel
+# SimTunnel architecture
 
-## Vue d'ensemble
+## Overview
 
 ```
-   ORDINATEUR AVEC LA SIM (Mac)                RASPBERRY PI 4 (probe)
+   COMPUTER WITH THE SIM (Mac)                  RASPBERRY PI 4 (probe)
  ┌──────────────────────────────┐          ┌────────────────────────────────┐
- │ lecteur PC/SC + vraie SIM     │          │ modem (SIM7600…) en USB         │
+ │ PC/SC reader + real SIM       │          │ modem (SIM7600…) over USB       │
  │                               │          │   │                            │
- │ APP PROVIDER (sim-provider/)  │          │   └─ UART2 + diode ← adaptateur │
- │  • interface web locale       │          │        SIM (I/O, RST, GND)     │
- │  • détecte carte (ATR, ICCID) │   data   │                                │
- │  • lance le provider          │◄─plane──►│ DATA PLANE : tunnel MobileAtlas │
- │    MobileAtlas (port 7000)    │ Tailscale│   (émulation SIM ISO 7816 T=0)  │
+ │ PROVIDER APP (sim-provider/)  │          │   └─ UART2 + diode ← SIM        │
+ │  • local web interface        │          │        adapter (I/O, RST, GND) │
+ │  • detects card (ATR, ICCID)  │   data   │                                │
+ │  • launches the MobileAtlas   │◄─plane──►│ DATA PLANE: MobileAtlas tunnel  │
+ │    provider (port 7000)       │ Tailscale│   (ISO 7816 T=0 SIM emulation)  │
  └──────────────────────────────┘   (TLS)  │                                │
-                                            │ CONTROL PLANE : backend/ (API)  │
-   NAVIGATEUR / API ────────Tailscale──────►│   + frontend/ (dashboard)       │
-                                            │   modem, SMS, USSD, appels      │
+                                            │ CONTROL PLANE: backend/ (API)   │
+   BROWSER / API ──────────Tailscale──────►│   + frontend/ (dashboard)       │
+                                            │   modem, SMS, USSD, calls       │
                                             │                                 │
-                                            │ Onboarding : secours Wi-Fi (AP) │
+                                            │ Onboarding: Wi-Fi fallback (AP) │
                                             └────────────────────────────────┘
 ```
 
-## Deux plans, partout
+## Two planes, everywhere
 
-Chaque côté sépare le **data plane** (le transport SIM, assuré par MobileAtlas,
-non réécrit) et le **control plane** (nos interfaces web + API qui pilotent).
+Each side separates the **data plane** (the SIM transport, handled by
+MobileAtlas, not rewritten) and the **control plane** (our web interfaces + API
+that drive it).
 
-- **Pi** : `backend/` (FastAPI) pilote le modem via ModemManager et lance le
-  probe MobileAtlas (`tunnel.py`). Le dashboard `frontend/` consomme l'API.
-- **Mac** : `sim-provider/` (FastAPI) détecte la carte via PC/SC et lance le
-  provider MobileAtlas (`sharing.py`). L'interface `web/` consomme son API.
+- **Pi**: `backend/` (FastAPI) drives the modem via ModemManager and launches
+  the MobileAtlas probe (`tunnel.py`). The `frontend/` dashboard consumes the
+  API.
+- **Mac**: `sim-provider/` (FastAPI) detects the card via PC/SC and launches the
+  MobileAtlas provider (`sharing.py`). The `web/` interface consumes its API.
 
-Avantage : si le transport MobileAtlas évolue, l'interface ne bouge pas ; et nos
-ajouts (SMS/USSD/appels, profils, onboarding) sont indépendants du tunnel.
+Benefit: if the MobileAtlas transport evolves, the interface stays put; and our
+additions (SMS/USSD/calls, profiles, onboarding) are independent of the tunnel.
 
-## Composants
+## Components
 
-| Composant | Hôte | Rôle | Techno |
+| Component | Host | Role | Tech |
 |---|---|---|---|
-| backend | Pi | API REST + contrôle modem/tunnel | FastAPI, mmcli, pyserial |
-| frontend | Pi | dashboard | HTML/CSS/JS statique |
-| probe | Pi | profils + calibration + patch MobileAtlas | Python |
-| sim-provider | Mac | interface + partage SIM | FastAPI, pyscard |
-| wifi-onboarding | Pi | secours Wi-Fi (AP + portail) | stdlib, nmcli |
+| backend | Pi | REST API + modem/tunnel control | FastAPI, mmcli, pyserial |
+| frontend | Pi | dashboard | static HTML/CSS/JS |
+| probe | Pi | profiles + calibration + MobileAtlas patch | Python |
+| sim-provider | Mac | interface + SIM sharing | FastAPI, pyscard |
+| wifi-onboarding | Pi | Wi-Fi fallback (AP + portal) | stdlib, nmcli |
 | deploy / sdcard | Pi | installation, provisioning | bash, systemd |
 
-## Sécurité
+## Security
 
 | Surface | Protection |
 |---|---|
-| API du Pi via Tailscale | réseau chiffré/authentifié → sans jeton |
-| API du Pi hors Tailscale | jeton Bearer obligatoire (liste de CIDR de confiance) |
-| Console AT | lecture seule par défaut (liste blanche), écriture opt-in |
-| App provider | écoute 127.0.0.1 par défaut (local) |
-| Partage SIM | sur l'interface Tailscale uniquement, jamais en clair |
-| Portail Wi-Fi | actif seulement en mode point d'accès d'onboarding |
+| Pi API via Tailscale | encrypted/authenticated network → no token |
+| Pi API outside Tailscale | mandatory Bearer token (trusted CIDR list) |
+| AT console | read-only by default (allowlist), opt-in write |
+| Provider app | listens on 127.0.0.1 by default (local) |
+| SIM sharing | on the Tailscale interface only, never in cleartext |
+| Wi-Fi portal | active only in onboarding access-point mode |
 
-## Registre de profils
+## Profile registry
 
-`backend/simtunnel/profiles.py` est la source de vérité des modems (horloge SIM,
-VID:PID, alimentation, capacités SMS/USSD/voix) et des adaptateurs physiques.
-Ajouter un modem = ajouter un `ModemProfile`. Horloge inconnue → `None` puis
-`probe/calibrate_clock.py`. Les valeurs d'horloge connues restent alignées avec
-`get_modem_clk()` de MobileAtlas.
+`backend/simtunnel/profiles.py` is the source of truth for modems (SIM clock,
+VID:PID, power, SMS/USSD/voice capabilities) and physical adapters. Adding a
+modem = adding a `ModemProfile`. Unknown clock → `None` then
+`probe/calibrate_clock.py`. Known clock values stay aligned with MobileAtlas's
+`get_modem_clk()`.
 
-## Limites connues
+## Known limitations
 
-- Tunnel non validé sur matériel réel ; horloge SIM du SIM7600G-H à mesurer.
-- Le flux de logs SSE n'envoie pas d'en-tête → pratique via Tailscale ; hors
-  Tailscale, préférer le polling de `/api/tunnel` ou le fichier de log.
-- Audio des appels non routé par ModemManager (contrôle d'appel seul).
+- Tunnel not validated on real hardware; SIM7600G-H SIM clock to be measured.
+- The SSE log stream sends no header → handy via Tailscale; outside Tailscale,
+  prefer polling `/api/tunnel` or the log file.
+- Call audio is not routed by ModemManager (call control only).

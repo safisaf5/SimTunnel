@@ -1,26 +1,25 @@
-# Secours Wi-Fi (onboarding sans écran)
+# Wi-Fi fallback (headless onboarding)
 
-Si le Pi démarre et ne trouve **aucun réseau Wi-Fi connu**, il émet son propre
-point d'accès et ouvre un **portail captif** pour saisir le réseau auquel se
-connecter. Idéal quand on déplace le Pi (nouveau lieu, nouveau Wi-Fi) sans
-clavier ni écran.
+If the Pi boots and finds **no known Wi-Fi network**, it broadcasts its own
+access point and opens a **captive portal** to enter the network to connect to.
+Ideal when moving the Pi (new location, new Wi-Fi) without keyboard or screen.
 
-## Fonctionnement
+## How it works
 
-1. Au démarrage, le service attend ~45 s que NetworkManager tente les réseaux
-   connus.
-2. Si aucun n'est connecté, il lance un point d'accès **`SimTunnel-Setup`**
-   (mot de passe par défaut `simtunnelsetup`).
-3. Tu rejoins ce réseau depuis ton téléphone/ordinateur et ouvres
+1. On boot, the service waits ~45 s for NetworkManager to try the known
+   networks.
+2. If none connects, it launches an access point **`SimTunnel-Setup`**
+   (default password `simtunnelsetup`).
+3. You join this network from your phone/computer and open
    **http://10.42.0.1/**.
-4. Tu choisis ton réseau Wi-Fi et saisis le mot de passe.
-5. Le Pi s'y connecte, mémorise le réseau et coupe le point d'accès. Il est
-   ensuite joignable normalement (et via Tailscale).
+4. You pick your Wi-Fi network and enter the password.
+5. The Pi connects to it, remembers the network and shuts down the access point.
+   It is then reachable normally (and via Tailscale).
 
-## Prérequis
+## Requirements
 
-- Raspberry Pi OS **Bookworm** (NetworkManager par défaut). Sur une version plus
-  ancienne, activer NetworkManager (`raspi-config` → Advanced → Network config).
+- Raspberry Pi OS **Bookworm** (NetworkManager by default). On an older version,
+  enable NetworkManager (`raspi-config` → Advanced → Network config).
 
 ## Installation
 
@@ -28,32 +27,32 @@ clavier ni écran.
 bash ~/simtunnel/wifi-onboarding/install-wifi-fallback.sh
 ```
 
-Le service s'active au boot. Test immédiat (coupe le Wi-Fi courant) :
+The service enables itself at boot. Immediate test (cuts the current Wi-Fi):
 
 ```bash
 sudo systemctl start simtunnel-wifi-fallback.service
 ```
 
-## Réglages
+## Settings
 
-Dans le service (`/etc/systemd/system/simtunnel-wifi-fallback.service`), via des
-lignes `Environment=` :
+In the service (`/etc/systemd/system/simtunnel-wifi-fallback.service`), via
+`Environment=` lines:
 
-| Variable | Défaut | Rôle |
+| Variable | Default | Role |
 |---|---|---|
-| `AP_SSID` | `SimTunnel-Setup` | nom du point d'accès |
-| `AP_PASS` | `simtunnelsetup` | mot de passe (≥ 8 caractères) |
-| `GRACE` | `45` | délai avant bascule en point d'accès (s) |
-| `WIFI_IFACE` | `wlan0` | interface Wi-Fi |
+| `AP_SSID` | `SimTunnel-Setup` | access point name |
+| `AP_PASS` | `simtunnelsetup` | password (≥ 8 characters) |
+| `GRACE` | `45` | delay before switching to access point (s) |
+| `WIFI_IFACE` | `wlan0` | Wi-Fi interface |
 
-> Change `AP_PASS` pour quelque chose de personnel.
+> Change `AP_PASS` to something of your own.
 
-## Et le Bluetooth ?
+## What about Bluetooth?
 
-Le point d'accès Wi-Fi + portail est la méthode la plus fiable et la plus
-universelle (tout téléphone sait s'y connecter). Le provisioning **Bluetooth**
-(BlueZ, profil série, ou BLE GATT) est possible mais nettement plus fragile
-selon les téléphones et demande une app dédiée côté client. Il n'est donc pas
-implémenté ici ; le point d'accès couvre le même besoin sans app. Si tu y tiens,
-la piste serait un service BlueZ exposant une caractéristique GATT « SSID+mot de
-passe » qui appelle les mêmes commandes `nmcli` que le portail.
+The Wi-Fi access point + portal is the most reliable and most universal method
+(every phone knows how to connect to it). **Bluetooth** provisioning (BlueZ,
+serial profile, or BLE GATT) is possible but noticeably more fragile across
+phones and requires a dedicated client app. It is therefore not implemented
+here; the access point covers the same need without an app. If you really want
+it, the lead would be a BlueZ service exposing an "SSID+password" GATT
+characteristic that calls the same `nmcli` commands as the portal.
