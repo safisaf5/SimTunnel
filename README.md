@@ -82,3 +82,20 @@ Voir [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) et [`docs/API.md`](docs/API.
 - L'API exige un jeton (`Authorization: Bearer …`), généré au premier lancement.
 - Le tunnel SIM reste expérimental : à n'utiliser qu'avec des SIM dont tu as le
   droit d'usage, et dans le respect des conditions de ton opérateur.
+
+## Licence
+
+SimTunnel est distribué sous **[PolyForm Noncommercial 1.0.0](LICENSE)**.
+
+- **Usage non commercial libre** : tu peux l'utiliser, le modifier, l'améliorer
+  et le partager librement tant que ce n'est pas à but lucratif.
+- **Attribution obligatoire** : conserver la mention
+  `Copyright 2026 Safwan (https://github.com/safisaf5)` dans toute copie.
+- **Usage commercial** : toute utilisation à des fins lucratives nécessite une
+  licence séparée. Ouvrir une issue sur
+  [github.com/safisaf5](https://github.com/safisaf5) pour en faire la demande.
+
+> Le data plane reste [MobileAtlas](https://github.com/sbaresearch/mobile-atlas)
+> (sous **GPL-3.0**), lancé comme programme séparé et **non redistribué** ici.
+> Si tu redistribues MobileAtlas (modifié ou non), ses propres termes GPL-3.0
+> s'appliquent à cette partie.
