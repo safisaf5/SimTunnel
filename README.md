@@ -1,6 +1,12 @@
 # SimTunnel
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Raspberry Pi 4](https://img.shields.io/badge/Raspberry%20Pi%204-A22846?logo=raspberrypi&logoColor=white)](https://www.raspberrypi.com/)
+[![Tailscale](https://img.shields.io/badge/Tailscale-242424?logo=tailscale&logoColor=white)](https://tailscale.com/)
+[![Built on MobileAtlas](https://img.shields.io/badge/built%20on-MobileAtlas-1f6feb)](https://github.com/sbaresearch/mobile-atlas)
+[![Status: experimental](https://img.shields.io/badge/status-experimental-orange)](#security-and-limitations)
 
 SIM card remoting platform (SIM tunneling) for the Raspberry Pi, built on top of
 [MobileAtlas](https://github.com/sbaresearch/mobile-atlas) and extended with:
